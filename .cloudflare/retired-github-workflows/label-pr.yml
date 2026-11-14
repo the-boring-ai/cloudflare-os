@@ -1,3 +1,5 @@
+# HISTORICAL FIXTURE ONLY. GitHub Actions is retired for this Bily repository.
+# Source, CI and releases use Cloudflare Artifacts and the existing Cloudflare publisher.
 name: Label PR
 
 on:

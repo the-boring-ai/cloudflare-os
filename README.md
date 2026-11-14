@@ -1,3 +1,9 @@
+<!-- bily-artifacts-source-policy:start -->
+> **Source of truth: Cloudflare Artifacts.** This GitHub repository is a downstream backup mirror.
+> Clone and push using `https://5c607dfb7e9c7662ae6f4f021bc4d6a6.artifacts.cloudflare.net/git/bily/cloudflare-os.git`.
+> Development, CI, and releases follow [AGENTS.md](AGENTS.md) and the existing Cloudflare publisher. GitHub Actions are disabled.
+<!-- bily-artifacts-source-policy:end -->
+
 # Cloudflare OS: An AI productivity environment
 
 Cloudflare OS is an "operating system" for AI productivity originally developed for use inside Cloudflare. A large portion of Cloudflare's workforce -- from engineering to sales and everything in between -- uses Cloudflare OS every day to help them do their jobs.

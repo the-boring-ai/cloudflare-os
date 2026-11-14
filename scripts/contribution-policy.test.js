@@ -12,7 +12,7 @@ const pullRequestTemplate = readFileSync(
   "utf8",
 );
 const contributionPolicyWorkflow = readFileSync(
-  new URL("../.github/workflows/contribution-policy.yml", import.meta.url),
+  new URL("../.cloudflare/retired-github-workflows/contribution-policy.yml", import.meta.url),
   "utf8",
 );
 const compliantBody = pullRequestTemplate.replaceAll("- [ ]", "- [x]");

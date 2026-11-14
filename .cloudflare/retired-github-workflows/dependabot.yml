@@ -1,3 +1,5 @@
+# HISTORICAL CONFIGURATION ONLY. GitHub is a downstream Bily backup mirror.
+# Dependency source changes belong in the canonical Artifacts repository.
 # Dependency updates land on the 1st and 15th, grouped so each pull request is one thing to
 # reason about ("the Cloudflare toolchain moved") rather than forty single-dependency bumps.
 #
