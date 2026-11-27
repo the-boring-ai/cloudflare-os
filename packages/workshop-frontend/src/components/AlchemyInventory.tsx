@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowClockwise } from '@phosphor-icons/react'
 
 type Environment = 'Production' | 'Sandbox'
@@ -8,13 +8,29 @@ type Resource = {
   differences?: string[]; backlog?: number
 }
 type Inventory = {
-  schemaVersion: 1; checkedAt: string; resources: Resource[];
+  schemaVersion: 1; checkedAt: string; resources: Resource[]; pipeline?: unknown;
   coverage: { sourcesReviewed: number; sourcesInScope: number; auditedQueues: number; sandboxQueues: number; pending: string[] }
 }
 
 const control = 'rounded-lg border border-kumo-line bg-kumo-base px-3 py-2 text-sm text-kumo-default'
 const subtle = 'text-sm text-kumo-subtle'
 const pageSize = 30
+
+function QueueThroughput({ pipeline }: { pipeline: unknown }) {
+  const container = useRef<HTMLDivElement>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    let dispose: (() => void) | undefined
+    setFailed(false)
+    if (pipeline) void import('./AlchemyPipeline').then(({ mountPipeline }) => {
+      if (active && container.current) dispose = mountPipeline(container.current, pipeline)
+    }).catch(() => { if (active) setFailed(true) })
+    return () => { active = false; dispose?.() }
+  }, [pipeline])
+  return <div className="mt-7"><div ref={container} />{(!pipeline || failed) &&
+    <p className={subtle} role="status">Queue throughput is unavailable for this snapshot.</p>}</div>
+}
 
 export default function AlchemyInventory() {
   const [inventory, setInventory] = useState<Inventory | null>(null)
@@ -97,6 +113,7 @@ export default function AlchemyInventory() {
       </div>
       <div className="mt-3 flex items-center justify-between gap-3"><span className={subtle}>{filtered.length ? `${current * pageSize + 1}–${Math.min((current + 1) * pageSize, filtered.length)} of ${filtered.length} resources` : '0 resources'}</span>
         {lastPage > 0 && <div className="flex gap-2"><button type="button" className={control} disabled={!current} onClick={() => setPage(current - 1)}>Previous</button><button type="button" className={control} disabled={current === lastPage} onClick={() => setPage(current + 1)}>Next</button></div>}</div>
+      {environment === 'Production' && <QueueThroughput pipeline={inventory.pipeline} />}
       {environment === 'Production' && <section className="mt-7"><h2 className="font-semibold text-kumo-default">Queue health</h2>
         {queued.length ? <ul className={subtle + ' mt-2 space-y-1'}>{queued.map(r => <li key={r.name}>{r.name} · {r.backlog!.toLocaleString()} waiting</li>)}</ul> : <p className={subtle + ' mt-1'}>No backlog on the checked queues.</p>}</section>}
       {inventory.coverage.pending.length > 0 && <section className="mt-5"><h2 className="font-semibold text-kumo-default">Migration follow-up</h2><ul className={subtle + ' mt-1 space-y-1'}>{inventory.coverage.pending.map(note => <li key={note}>{note}</li>)}</ul></section>}
