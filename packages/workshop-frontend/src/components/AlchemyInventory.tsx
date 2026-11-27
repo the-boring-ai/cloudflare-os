@@ -65,14 +65,14 @@ export default function AlchemyInventory() {
   }, [revision])
 
   const rows = useMemo(() => inventory?.resources.filter(r => r.environment === environment) ?? [], [inventory, environment])
-  const managers = [...new Set(rows.map(r => r.manager))].sort()
+  const managers = [...new Set(rows.map(r => r.manager))].toSorted()
   const search = query.trim().toLowerCase()
   const filtered = rows.filter(r => (!manager || r.manager === manager) && (!drift || r.drift === drift) &&
     (!search || [r.name, r.kind, r.detail, r.manager].some(s => s.toLowerCase().includes(search))))
   const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1)
   const current = Math.min(page, lastPage)
   const age = inventory ? now - Date.parse(inventory.checkedAt) : 0
-  const queued = rows.filter(r => typeof r.backlog === 'number' && r.backlog > 0).sort((a, b) => b.backlog! - a.backlog!)
+  const queued = rows.filter(r => typeof r.backlog === 'number' && r.backlog > 0).toSorted((a, b) => b.backlog! - a.backlog!)
   const selectScope = (value: Environment) => { setEnvironment(value); setManager(''); setDrift(''); setPage(0) }
 
   return <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-10">

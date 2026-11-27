@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import AlchemyInventory from './AlchemyInventory'
@@ -12,7 +12,7 @@ it('separates production and sandbox, keeps backlog separate and flags stale evi
     resources: [{ ...row, environment: 'Production', manager: 'Wrangler' }, { ...row, name: 'test-orders', environment: 'Sandbox', manager: 'Alchemy' }] })))
   const container = document.createElement('div'), root = createRoot(container)
   try {
-    await act(async () => { root.render(<AlchemyInventory />) })
+    await act(async () => { root.render(createElement(AlchemyInventory)) })
     expect(container.textContent).toContain('42 waiting')
     expect(container.textContent).toContain('Check overdue')
     expect(container.querySelector('tbody')?.textContent).not.toContain('test-orders')
@@ -37,7 +37,7 @@ it('renders both throughput windows with the same backlog and preserves the page
   const container = document.body.appendChild(document.createElement('div')), root = createRoot(container)
   document.title = 'Bily OS'
   try {
-    await act(async () => root.render(<AlchemyInventory />))
+    await act(async () => root.render(createElement(AlchemyInventory)))
     const cells = () => Array.from(container.querySelectorAll('[aria-label="Queue throughput"] tbody td'), cell => cell.textContent)
     await vi.waitFor(() => expect(cells()).toEqual(['42','47','25','Unknown']), {timeout:10000})
     const button = (name:string) => Array.from(container.querySelectorAll('button')).find(b=>b.textContent === name)!
