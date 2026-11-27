@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AlchemyRouteImport } from './routes/alchemy'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as BlueprintsRouteImport } from './routes/blueprints'
 import { Route as CodexControlRouteImport } from './routes/codex-control'
@@ -38,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AlchemyRoute = AlchemyRouteImport.update({
+  id: '/alchemy',
+  path: '/alchemy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApprovalsRoute = ApprovalsRouteImport.update({
@@ -134,6 +140,7 @@ const WorkspaceIdRoute = WorkspaceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alchemy': typeof AlchemyRoute
   '/approvals': typeof ApprovalsRoute
   '/blueprints': typeof BlueprintsRoute
   '/codex-control': typeof CodexControlRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alchemy': typeof AlchemyRoute
   '/approvals': typeof ApprovalsRoute
   '/blueprints': typeof BlueprintsRoute
   '/codex-control': typeof CodexControlRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/alchemy': typeof AlchemyRoute
   '/approvals': typeof ApprovalsRoute
   '/blueprints': typeof BlueprintsRoute
   '/codex-control': typeof CodexControlRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/alchemy'
     | '/approvals'
     | '/blueprints'
     | '/codex-control'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/alchemy'
     | '/approvals'
     | '/blueprints'
     | '/codex-control'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/alchemy'
     | '/approvals'
     | '/blueprints'
     | '/codex-control'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AlchemyRoute: typeof AlchemyRoute
   ApprovalsRoute: typeof ApprovalsRoute
   BlueprintsRoute: typeof BlueprintsRoute
   CodexControlRoute: typeof CodexControlRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/alchemy': {
+      id: '/alchemy'
+      path: '/alchemy'
+      fullPath: '/alchemy'
+      preLoaderRoute: typeof AlchemyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/approvals': {
@@ -438,6 +458,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AlchemyRoute: AlchemyRoute,
   ApprovalsRoute: ApprovalsRoute,
   BlueprintsRoute: BlueprintsRoute,
   CodexControlRoute: CodexControlRoute,

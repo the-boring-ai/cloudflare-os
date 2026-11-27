@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from '@tanstack/react-router'
 import {
   Blueprint,
+  TreeStructure,
   MagnifyingGlass,
   Plus,
   SquaresFour,
@@ -144,7 +145,7 @@ export default function CommandPalette({
   open: boolean
   onClose: () => void
 }) {
-  const { authenticatedApi } = useAuthenticatedApi()
+  const { authenticatedApi, isAdmin } = useAuthenticatedApi()
   const navigate = useNavigate()
   const toasts = useKumoToastManager()
 
@@ -248,6 +249,7 @@ export default function CommandPalette({
       { id: 'nav-approvals', label: 'Approvals', icon: <CheckCircle size={15} />, run: () => navigate({ to: '/approvals' }) },
       { id: 'nav-email', label: 'Email', icon: <EnvelopeSimple size={15} />, run: () => navigate({ to: '/email', search: { run: '', store: '', hash: '' } }) },
       { id: 'nav-runs', label: 'Runs', icon: <ListChecks size={15} />, run: () => navigate({ to: '/runs' }) },
+      ...(isAdmin ? [{ id: 'nav-alchemy', label: 'Alchemy', icon: <TreeStructure size={15} />, run: () => navigate({ to: '/alchemy' }) }] : []),
       { id: 'nav-context', label: 'Context & Skills', icon: <BookOpen size={15} />, run: () => navigate({ to: '/context' }) },
       {
         id: 'nav-workspaces',
@@ -310,7 +312,7 @@ export default function CommandPalette({
     const groups = built.filter((g) => g.items.length > 0)
     const flat = groups.flatMap((g) => g.items)
     return { groups, flat }
-  }, [query, gadgets, blueprints, formats, navigate, createFormat])
+  }, [query, gadgets, blueprints, formats, navigate, createFormat, isAdmin])
 
   // Keep the active index in range as the result set changes.
   useEffect(() => {

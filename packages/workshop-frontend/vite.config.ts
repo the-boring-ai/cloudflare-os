@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       host: true,
       proxy: {
+        '/api/alchemy': `http://${backendHost}`,
         '/api/gtm': `http://${gtmHost}`,
         '/api/client-errors': `http://${backendHost}`,
         '/blueprint-screenshot': `http://${backendHost}`,

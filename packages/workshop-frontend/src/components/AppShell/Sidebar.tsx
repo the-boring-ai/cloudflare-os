@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   Blueprint,
+  TreeStructure,
   BookOpen,
   Compass,
   Hexagon,
@@ -13,6 +14,7 @@ import {
   ListChecks,
   EnvelopeSimple,
 } from '@phosphor-icons/react'
+import { useOptionalAuthenticatedApi } from '../../AuthContext'
 import { useSiteName } from '../../ServerConfigContext'
 import SiteLogo from '../SiteLogo'
 import { useGatekeeperApps } from '../../useGatekeeperApps'
@@ -43,6 +45,7 @@ export default function Sidebar({
   onToggleCollapsed: () => void
 }) {
   const siteName = useSiteName()
+  const admin = useOptionalAuthenticatedApi()?.isAdmin
   // Gatekeeper-served management apps the user can reach now (one per gatekeeper that provides a UI
   // and is connected / enabled for everyone). Disabled or not-yet-connected ones aren't returned, so
   // they simply don't appear. The set is fully dynamic — no gatekeeper is hardcoded.
@@ -146,6 +149,7 @@ export default function Sidebar({
             <SidebarItem to="/approvals" label="Approvals" icon={<CheckCircle size={14} />} collapsed={collapsed} />
             <SidebarItem to="/email" label="Email" icon={<EnvelopeSimple size={14} />} collapsed={collapsed} />
             <SidebarItem to="/runs" label="Runs" icon={<ListChecks size={14} />} collapsed={collapsed} />
+            {admin && <SidebarItem to="/alchemy" label="Alchemy" icon={<TreeStructure size={14} />} collapsed={collapsed} />}
             <SidebarItem to="/context" label="Context & Skills" icon={<BookOpen size={14} />} collapsed={collapsed} />
             {gatekeeperApps.map((app) => {
               // Escape the icon URL for safe interpolation into a CSS url("…") string.
