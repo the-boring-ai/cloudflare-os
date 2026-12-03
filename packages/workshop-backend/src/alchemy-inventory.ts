@@ -1,4 +1,5 @@
 import { verifyCfAccessJwt } from "./access";
+import { includeDatasourcesObservation } from "./datasources-inventory-observation";
 import { includeMinionsObservation } from "./minions-inventory-observation";
 import { includeMinionsGruObservation } from "./minions-gru-inventory-observation";
 
@@ -22,5 +23,6 @@ export async function serveAlchemyInventory(request: Request, env: Cloudflare.En
   const snapshot = await inventory?.get("inventory/v1");
   if (!snapshot || !inventory) return error(503, "The first infrastructure check has not been published.");
   const withRoute = await includeMinionsObservation(snapshot, inventory);
-  return new Response(await includeMinionsGruObservation(withRoute, inventory), { headers });
+  const withNamespace = await includeMinionsGruObservation(withRoute, inventory);
+  return new Response(await includeDatasourcesObservation(withNamespace, inventory), { headers });
 }
