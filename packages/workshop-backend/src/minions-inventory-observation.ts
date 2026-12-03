@@ -13,6 +13,10 @@ const successors = new Map([
     build: "d5f1cb95-e0fd-445d-86da-6cabb4802afe", version: "82b10ddc-4141-42a5-9c14-da740e1f40ef",
     deployment: "cf1b1d16-7481-45c5-b22f-958a0777aad8", etag: "fddf7a509f6e18354ea430cd1e48a5aab5629002a5301f9e019ecf390feb3ed7",
   }],
+  ["ca97a5e62e481ea301cc8563f88729c1dc2b36fd", {
+    build: "aeae1c55-31d4-4f9a-a697-7141ff609cec", version: "93268b7b-abe7-45f8-a9eb-c26cd1a94da7",
+    deployment: "fb7c34e7-3476-4494-9390-90c1b42702f1", etag: "ef8d3f4b178de36b8c146dcf31e5a13d77e2228aa71412f7ce32bd58d22b8426",
+  }],
 ]);
 const committedAt = "2026-12-02T19:04:51.951Z";
 const prefix = "inventory/route-proofs/v1/minions/";

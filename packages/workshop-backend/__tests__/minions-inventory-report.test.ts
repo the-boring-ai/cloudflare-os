@@ -112,6 +112,21 @@ it("serves the dated route through the signed administrator path while preservin
   }
   Object.assign(next.daily, { serving: { ...latest, checkedAt: "2026-12-02T06:00:00.000Z" } });
   expect(await readObserved()).toBe(base);
+  // The revert serves the earlier bytes under a distinct revision, Build, version and allocation.
+  const revert = { ...serving, publisher: "ca97a5e62e481ea301cc8563f88729c1dc2b36fd",
+    build: "aeae1c55-31d4-4f9a-a697-7141ff609cec", version: "93268b7b-abe7-45f8-a9eb-c26cd1a94da7",
+    deployment: "fb7c34e7-3476-4494-9390-90c1b42702f1" };
+  next.daily.source.current = revert.publisher;
+  Object.assign(next.daily, { serving: revert });
+  expect(await readObserved()).toBe(base);
+  publisher.revision = revert.publisher;
+  expect(JSON.parse(await readObserved()).independentChecks.minionsRoute).toMatchObject({
+    originalSource: fixture.original.ownerSource, publisherSource: revert.publisher, servingVersion: revert.version,
+  });
+  for (const field of ["build", "version", "deployment"] as const) {
+    Object.assign(next.daily, { serving: { ...revert, [field]: serving[field] } });
+    expect(await readObserved()).toBe(base);
+  }
   publisher.revision = next.daily.source.current = "e".repeat(40);
   Object.assign(next.daily, { serving: { ...latest, publisher: publisher.revision } });
   expect(await readObserved()).toBe(base);
