@@ -1,4 +1,5 @@
 import { verifyCfAccessJwt } from "./access";
+import { includeMinionsObservation } from "./minions-inventory-observation";
 
 export function deploymentAdmin(name: string | undefined, configured: unknown): boolean {
   if (!name || !configured) return false;
@@ -16,6 +17,8 @@ export async function serveAlchemyInventory(request: Request, env: Cloudflare.En
   const identity = await verify(request, env);
   if (typeof identity?.email !== "string" || !deploymentAdmin(identity.email, env.ADMINS)) return error(403, "Administrator access is required.");
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
-  const snapshot = await env.ALCHEMY_INVENTORY?.get("inventory/v1");
-  return snapshot ? new Response(snapshot, { headers }) : error(503, "The first infrastructure check has not been published.");
+  const inventory = env.ALCHEMY_INVENTORY;
+  const snapshot = await inventory?.get("inventory/v1");
+  return snapshot && inventory ? new Response(await includeMinionsObservation(snapshot, inventory), { headers })
+    : error(503, "The first infrastructure check has not been published.");
 }
