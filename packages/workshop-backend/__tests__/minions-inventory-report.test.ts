@@ -43,8 +43,8 @@ it("serves the dated route through the signed administrator path while preservin
   const token = await assertions(admin);
   const base = JSON.stringify(baseline), data = new Map<string, string>([["inventory/v1", base]]);
   const storage = { get: vi.fn(async (key: string) => data.get(key) ?? null),
-    list: vi.fn(async ({ prefix, limit }: { prefix: string; limit: number }) => ({
-      keys: [...data.keys()].filter(k => k.startsWith(prefix)).sort().slice(0, limit).map(name => ({ name })),
+    list: vi.fn(async ({ prefix: requestedPrefix, limit }: { prefix: string; limit: number }) => ({
+      keys: [...data.keys()].filter(k => k.startsWith(requestedPrefix)).toSorted().slice(0, limit).map(name => ({ name })),
     })) };
   const runtime = { ADMINS: [admin], CF_ACCESS_ISS: issuer, CF_ACCESS_AUD: audience, ALCHEMY_INVENTORY: storage };
   const request = (jwt: string, method = "GET") => worker.fetch(new Request(path, { method, headers: { "cf-access-jwt-assertion": jwt } }),

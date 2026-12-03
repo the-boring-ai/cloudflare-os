@@ -17,7 +17,7 @@ const matches = (x: unknown): boolean => is(x) && x.id === id && x.pattern === p
 const validHead = (x: unknown, length: number) => typeof x === "string" && x.length === length && /^[a-f0-9]+$/.test(x);
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-  if (is(value)) return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+  if (is(value)) return "{" + Object.keys(value).toSorted().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
   return JSON.stringify(value);
 }
 
@@ -31,7 +31,7 @@ async function censusSummary(census: unknown, now: number) {
         !validHead(row.revision, 40) || !(timestamp(row.checkedAt) >= first && timestamp(row.checkedAt) <= last)) return null;
     names.push(row.repo);
   }
-  if (await digest(names.sort().join("\n")) !== scopeHash) return null;
+  if (await digest(names.toSorted().join("\n")) !== scopeHash) return null;
   return { reviewed: names.length, inScope: 86, startedAt: census.startedAt, completedAt: census.completedAt };
 }
 
