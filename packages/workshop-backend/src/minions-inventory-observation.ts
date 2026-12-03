@@ -3,7 +3,17 @@ const zone = "8d9d3f6f17c81d4a20a01874c09e152b";
 const id = "0de679e29d404dadb8c0dd58af2adfba";
 const pattern = "audit.bily.ai/bily*";
 const source = "c430641c7b8ce050379b559a5d4adf533e5a54bb";
-const reviewedPublishers = new Set([source, "f0aedf588acebc53656fc991c6dd7ae27e5e436f"]);
+// Each reviewed descendant keeps its own complete allocation. An earlier proof keeps its original expiry.
+const successors = new Map([
+  ["f0aedf588acebc53656fc991c6dd7ae27e5e436f", {
+    build: "18102402-a345-49f5-b8d9-99bf5949da5b", version: "61e1365c-c6d5-40ed-8d38-279795caab94",
+    deployment: "717167e0-8f88-4e0b-b31f-95aa0157af8b", etag: "ef8d3f4b178de36b8c146dcf31e5a13d77e2228aa71412f7ce32bd58d22b8426",
+  }],
+  ["95dcc1047d066b6456aba6def9882563a6758706", {
+    build: "d5f1cb95-e0fd-445d-86da-6cabb4802afe", version: "82b10ddc-4141-42a5-9c14-da740e1f40ef",
+    deployment: "cf1b1d16-7481-45c5-b22f-958a0777aad8", etag: "fddf7a509f6e18354ea430cd1e48a5aab5629002a5301f9e019ecf390feb3ed7",
+  }],
+]);
 const committedAt = "2026-12-02T19:04:51.951Z";
 const prefix = "inventory/route-proofs/v1/minions/";
 const scopeHash = "a935b2b5cd3575de51fb8e24e38c1fe4d4eb3bcf8d1d6b73cd503d56ccc19f3e";
@@ -49,7 +59,7 @@ async function routeVerified(proof: Record<string, unknown>, now: number) {
   if (await digest(canonical(daily.original)) !== anchorHash ||
       Object.keys(daily.state).length !== 2 || daily.state[file] !== "matches" || daily.state["__stack_output__.json"] !== "matches" ||
       owner.status !== "matches" || owner.repository !== "minions" || owner.branch !== "main" ||
-      typeof owner.current !== "string" || !reviewedPublishers.has(owner.current) ||
+      typeof owner.current !== "string" ||
       owner.source !== source || owner.manifest !== "infra/alchemy/minions-routes.json" || current.unavailable ||
       current.accountId !== account || current.zoneId !== zone || current.script !== "minions" || current.observedAt !== daily.observedAt) return null;
   if (!is(current.listed) || current.listed.status !== "ok" || !Array.isArray(current.listed.result) ||
@@ -57,10 +67,9 @@ async function routeVerified(proof: Record<string, unknown>, now: number) {
       Object.keys(current.byId).length !== 1 || !is(current.byId[id]) || current.byId[id].status !== "ok" ||
       !matches(current.byId[id].result)) return null;
   if (owner.current !== source) {
-    const serving = daily.serving;
-    if (!is(serving) || serving.publisher !== owner.current || serving.build !== "18102402-a345-49f5-b8d9-99bf5949da5b" ||
-        serving.version !== "61e1365c-c6d5-40ed-8d38-279795caab94" || serving.deployment !== "717167e0-8f88-4e0b-b31f-95aa0157af8b" ||
-        serving.etag !== "ef8d3f4b178de36b8c146dcf31e5a13d77e2228aa71412f7ce32bd58d22b8426" ||
+    const expected = successors.get(owner.current), serving = daily.serving;
+    if (!expected || !is(serving) || serving.publisher !== owner.current || serving.build !== expected.build ||
+        serving.version !== expected.version || serving.deployment !== expected.deployment || serving.etag !== expected.etag ||
         !(timestamp(serving.checkedAt) >= at && timestamp(serving.checkedAt) <= now + 60000)) return null;
     return { checkedAt: new Date(at).toISOString(), publisher: owner.current, version: serving.version };
   }

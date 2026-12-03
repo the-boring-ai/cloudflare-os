@@ -96,7 +96,24 @@ it("serves the dated route through the signed administrator path while preservin
   publisher.ref = "refs/heads/other";
   expect(await readObserved()).toBe(base);
   publisher.ref = "refs/heads/main";
+  const latest = { publisher: "95dcc1047d066b6456aba6def9882563a6758706", build: "d5f1cb95-e0fd-445d-86da-6cabb4802afe",
+    version: "82b10ddc-4141-42a5-9c14-da740e1f40ef", deployment: "cf1b1d16-7481-45c5-b22f-958a0777aad8",
+    etag: "fddf7a509f6e18354ea430cd1e48a5aab5629002a5301f9e019ecf390feb3ed7", checkedAt: at };
+  next.daily.source.current = latest.publisher;
+  Object.assign(next.daily, { serving: latest });
+  expect(await readObserved()).toBe(base);
+  publisher.revision = latest.publisher;
+  expect(JSON.parse(await readObserved()).independentChecks.minionsRoute).toMatchObject({
+    originalSource: fixture.original.ownerSource, publisherSource: latest.publisher, servingVersion: latest.version,
+  });
+  for (const field of ["publisher", "build", "version", "deployment", "etag"] as const) {
+    Object.assign(next.daily, { serving: { ...latest, [field]: serving[field] } });
+    expect(await readObserved()).toBe(base);
+  }
+  Object.assign(next.daily, { serving: { ...latest, checkedAt: "2026-12-02T06:00:00.000Z" } });
+  expect(await readObserved()).toBe(base);
   publisher.revision = next.daily.source.current = "e".repeat(40);
+  Object.assign(next.daily, { serving: { ...latest, publisher: publisher.revision } });
   expect(await readObserved()).toBe(base);
 
   data.set(key, raw + " ");
