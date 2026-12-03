@@ -43,9 +43,9 @@ const native = {
   dormant: { worker: "app-workers-dispatcher-dev", deployments: 0, settingsAbsentCode: 10222 },
 };
 const owners = [
-  { repo: "app-workers-dispatcher", gitBlob: "b8186906fb31e589ad87589059e38f99f2c95d16",
+  { repo: "app-workers-dispatcher", blobs: ["b8186906fb31e589ad87589059e38f99f2c95d16", "a48edb0ad0f56d38fd3d441396a56a9e356b3d06"],
     binding: "CREATIVE_MEDIA", environments: ["default", "dev", "preview"] },
-  { repo: "pipe-platfoms-ads-extraction", gitBlob: "3a8617054f0c4530024816a6ff36ceab9ea9eb6a",
+  { repo: "pipe-platfoms-ads-extraction", blobs: ["3a8617054f0c4530024816a6ff36ceab9ea9eb6a"],
     binding: "DATASOURCES", environments: ["default"] },
 ];
 // The extractor's package.json and scripts/ensure-creative-media-r2-lifecycle.mjs must still retire the old writer.
@@ -120,10 +120,13 @@ function verified(proof: Record<string, unknown>, keyTime: number, now: number) 
   const retiredAt = time(lifecyclePublisher.checkedAt);
   if (!(time(adoption.committedAt) <= first && first <= last && last <= retiredAt && retiredAt <= observed && observed === keyTime &&
       observed <= now + 60000 && now - first < sixHours)) return null;
-  if (!sources.every((source, i) => isRecord(source) && validHash(source.revision, 40) &&
+  if (!sources.every((source, i) => {
+    const { blobs, ...owner } = owners[i];
+    return isRecord(source) && validHash(source.revision, 40) && typeof source.gitBlob === "string" && blobs.includes(source.gitBlob) &&
       first <= time(source.checkedAt) && time(source.checkedAt) <= last &&
-      exact(source, { ...owners[i], ref: "refs/heads/main", file: "wrangler.jsonc", revision: source.revision,
-        checkedAt: source.checkedAt }))) return null;
+      exact(source, { ...owner, ref: "refs/heads/main", file: "wrangler.jsonc", gitBlob: source.gitBlob,
+        revision: source.revision, checkedAt: source.checkedAt });
+  })) return null;
   if (!exact(proof, { schemaVersion: 1, accountId: account, generation, commit, treeSha256, stateSha256,
     observedAt, sourceCensus: { startedAt, completedAt, reviewed: 86 }, sources,
     lifecyclePublisher: { ...retirement, revision: sources[1].revision, checkedAt: lifecyclePublisher.checkedAt },
@@ -132,7 +135,7 @@ function verified(proof: Record<string, unknown>, keyTime: number, now: number) 
   return { checkedAt: new Date(observed).toISOString(), expiresAt: new Date(first + sixHours).toISOString(),
     generation, commit, treeSha256, stateSha256, bucketId, configurationSha256: native.configurationSha256,
     sourceCensus, lifecyclePublisherCheckedAt: lifecyclePublisher.checkedAt,
-    deployments, sources: sources.map(({ repo, revision }) => ({ repo, revision })) };
+    deployments, sources: sources.map(({ repo, revision, gitBlob }) => ({ repo, revision, gitBlob })) };
 }
 
 function agreesWithHead(other: unknown, check: NonNullable<ReturnType<typeof verified>>): boolean {

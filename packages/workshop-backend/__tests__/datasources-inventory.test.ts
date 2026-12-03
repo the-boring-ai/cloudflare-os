@@ -105,7 +105,7 @@ it("updates one physical bucket in the private report and preserves other rows, 
       generation: 5, commit: proof.commit, treeSha256: proof.treeSha256, stateSha256: proof.stateSha256,
       bucketId: proof.native.bucketId, configurationSha256: proof.native.configurationSha256,
       sourceCensus: proof.sourceCensus, lifecyclePublisherCheckedAt: proof.lifecyclePublisher.checkedAt,
-      sources: proof.sources.map(({ repo, revision }) => ({ repo, revision })),
+      sources: proof.sources.map(({ repo, revision, gitBlob }) => ({ repo, revision, gitBlob })),
       deployments: proof.serving.map(({ worker, deployment }) => ({ worker, deployment })) } } });
   expect(s.list).toHaveBeenCalledWith({ prefix, limit: 2 });
   expect(s.entries.get("inventory/v1")).toBe(raw);
@@ -140,6 +140,30 @@ async function rejectChanges(changes: Array<(p: ReturnType<typeof observation>) 
     expect(await includeDatasourcesObservation(raw, (await storage(p)).kv, now), change.toString()).toBe(raw);
   }
 }
+
+it("reports only the reviewed file for each owner and preserves the original observation deadline", async () => {
+  const original = observation();
+  const successor = "a48edb0ad0f56d38fd3d441396a56a9e356b3d06";
+  for (const blob of [original.sources[0].gitBlob, successor]) {
+    const p = observation();
+    p.sources[0].gitBlob = blob;
+    const { kv } = await storage(p);
+    const report = JSON.parse(await includeDatasourcesObservation(raw, kv, start + 21600000 - 1));
+    expect(report.independentChecks.datasourcesR2.sources).toEqual(p.sources.map(({ repo, revision, gitBlob }) => ({ repo, revision, gitBlob })));
+    expect(report.resources[2]).toEqual(notification);
+    expect(report.independentChecks.datasourcesR2.expiresAt).toBe(iso(21600000));
+    expect(await includeDatasourcesObservation(raw, kv, start + 21600000)).toBe(raw);
+  }
+  await rejectChanges([
+    p => p.sources[0].gitBlob = successor.slice(0, -1) + "7",
+    p => p.sources[0].gitBlob = p.sources[1].gitBlob,
+    p => p.sources[1].gitBlob = successor,
+    p => p.sources[1].gitBlob = p.sources[0].gitBlob,
+    p => p.sources[0].gitBlob = successor.toUpperCase(),
+    p => Reflect.deleteProperty(p.sources[0], "gitBlob"),
+    p => { p.sources[0].gitBlob = successor; p.sources[0].binding = "OTHER"; },
+  ]);
+});
 
 it("requires the exact state head, retained files, native bucket identity, unchanged notification and source evidence", async () => {
   await rejectChanges([
