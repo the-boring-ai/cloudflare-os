@@ -3,6 +3,7 @@ const zone = "8d9d3f6f17c81d4a20a01874c09e152b";
 const id = "0de679e29d404dadb8c0dd58af2adfba";
 const pattern = "audit.bily.ai/bily*";
 const source = "c430641c7b8ce050379b559a5d4adf533e5a54bb";
+const reviewedPublishers = new Set([source, "f0aedf588acebc53656fc991c6dd7ae27e5e436f"]);
 const committedAt = "2026-12-02T19:04:51.951Z";
 const prefix = "inventory/route-proofs/v1/minions/";
 const scopeHash = "a935b2b5cd3575de51fb8e24e38c1fe4d4eb3bcf8d1d6b73cd503d56ccc19f3e";
@@ -21,7 +22,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-async function censusSummary(census: unknown, now: number) {
+async function censusSummary(census: unknown, now: number, publisher: string) {
   if (!is(census) || !Array.isArray(census.observations) || census.observations.length !== 86) return null;
   const first = timestamp(census.startedAt), last = timestamp(census.completedAt);
   if (!(first <= last && last <= now + 60000 && now - first < 6 * 3600000)) return null;
@@ -29,6 +30,7 @@ async function censusSummary(census: unknown, now: number) {
   for (const row of census.observations) {
     if (!is(row) || typeof row.repo !== "string" || typeof row.ref !== "string" || !/^refs\/heads\/\S+$/.test(row.ref) ||
         !validHead(row.revision, 40) || !(timestamp(row.checkedAt) >= first && timestamp(row.checkedAt) <= last)) return null;
+    if (row.repo === "minions" && (row.ref !== "refs/heads/main" || row.revision !== publisher)) return null;
     names.push(row.repo);
   }
   if (await digest(names.toSorted().join("\n")) !== scopeHash) return null;
@@ -46,14 +48,23 @@ async function routeVerified(proof: Record<string, unknown>, now: number) {
   const file = "Route" + id + ".json";
   if (await digest(canonical(daily.original)) !== anchorHash ||
       Object.keys(daily.state).length !== 2 || daily.state[file] !== "matches" || daily.state["__stack_output__.json"] !== "matches" ||
-      owner.status !== "matches" || owner.repository !== "minions" || owner.branch !== "main" || owner.current !== source ||
+      owner.status !== "matches" || owner.repository !== "minions" || owner.branch !== "main" ||
+      typeof owner.current !== "string" || !reviewedPublishers.has(owner.current) ||
       owner.source !== source || owner.manifest !== "infra/alchemy/minions-routes.json" || current.unavailable ||
       current.accountId !== account || current.zoneId !== zone || current.script !== "minions" || current.observedAt !== daily.observedAt) return null;
   if (!is(current.listed) || current.listed.status !== "ok" || !Array.isArray(current.listed.result) ||
       current.listed.result.length !== 1 || !matches(current.listed.result[0]) || !is(current.byId) ||
       Object.keys(current.byId).length !== 1 || !is(current.byId[id]) || current.byId[id].status !== "ok" ||
       !matches(current.byId[id].result)) return null;
-  return new Date(at).toISOString();
+  if (owner.current !== source) {
+    const serving = daily.serving;
+    if (!is(serving) || serving.publisher !== owner.current || serving.build !== "18102402-a345-49f5-b8d9-99bf5949da5b" ||
+        serving.version !== "61e1365c-c6d5-40ed-8d38-279795caab94" || serving.deployment !== "717167e0-8f88-4e0b-b31f-95aa0157af8b" ||
+        serving.etag !== "ef8d3f4b178de36b8c146dcf31e5a13d77e2228aa71412f7ce32bd58d22b8426" ||
+        !(timestamp(serving.checkedAt) >= at && timestamp(serving.checkedAt) <= now + 60000)) return null;
+    return { checkedAt: new Date(at).toISOString(), publisher: owner.current, version: serving.version };
+  }
+  return { checkedAt: new Date(at).toISOString(), publisher: owner.current, version: undefined };
 }
 
 /** Add the independently dated Minions check across the gap before the full collector first observed its adoption. */
@@ -73,9 +84,10 @@ export async function includeMinionsObservation(raw: string, kv: KVNamespace, no
     if (!value || value.length > 65536 || await digest(value) !== ref[2]) return raw;
     const proof: unknown = JSON.parse(value);
     if (!is(proof)) return raw;
-    const checkedAt = await routeVerified(proof, now);
-    if (!checkedAt || 9999999999999 - Date.parse(checkedAt) !== Number(ref[1])) return raw;
-    const census = await censusSummary(proof.sourceCensus, now);
+    const route = await routeVerified(proof, now);
+    if (!route || 9999999999999 - Date.parse(route.checkedAt) !== Number(ref[1])) return raw;
+    const { checkedAt, publisher } = route;
+    const census = await censusSummary(proof.sourceCensus, now, publisher);
     if (!census) return raw;
     const detail = "Alchemy retains the original route to minions. Its ID, zone, pattern, serving Worker and fail-open setting were checked independently at " + checkedAt + ".";
     const row = { environment: "Production", kind: "Worker route", name: pattern, manager: "Alchemy", drift: "Matches",
@@ -84,7 +96,8 @@ export async function includeMinionsObservation(raw: string, kv: KVNamespace, no
       checkedAt + ". A separate review of all 86 canonical source branches completed at " + census.completedAt + ".";
     return JSON.stringify({ ...snapshot, resources: [...snapshot.resources, row],
       coverage: { ...snapshot.coverage, pending: [...snapshot.coverage.pending, note] },
-      independentChecks: { minionsRoute: { checkedAt, generation: proof.generation, commit: proof.commit }, sourceCensus: census } });
+      independentChecks: { minionsRoute: { checkedAt, generation: proof.generation, commit: proof.commit,
+        originalSource: source, publisherSource: publisher, servingVersion: route.version }, sourceCensus: census } });
   } catch {
     // A missing, malformed, expired or still propagating optional proof never changes the full inventory.
     return raw;

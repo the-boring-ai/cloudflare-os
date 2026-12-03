@@ -21,7 +21,9 @@ function observation(at: string) {
       source: { status: "matches", repository: "minions", branch: "main", source: original.ownerSource, current: original.ownerSource, manifest: "infra/alchemy/minions-routes.json" },
       current: { accountId: original.accountId, zoneId: original.zoneId, script: original.script, observedAt: at,
         listed: { status: "ok", result: [native] }, byId: { [id]: { status: "ok", result: native } } } },
-    sourceCensus: { startedAt: at, completedAt: at, observations: fixture.repositories.map(repo => ({ repo, ref: "refs/heads/main", revision: "d".repeat(40), checkedAt: at })) } };
+    sourceCensus: { startedAt: at, completedAt: at, observations: fixture.repositories.map(repo => ({
+      repo, ref: "refs/heads/main", revision: repo === "minions" ? original.ownerSource : "d".repeat(40), checkedAt: at,
+    })) } };
 }
 async function proofKey(value: string, at: string) {
   const sha = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -66,6 +68,36 @@ it("serves the dated route through the signed administrator path while preservin
   expect(result.resources[1]).toMatchObject({ name: fixture.original.routes[0].pattern, drift: "Matches", nativeId: id, lastCheckedAt: at });
   expect(result.independentChecks.sourceCensus.reviewed).toBe(86);
   expect(data.get("inventory/v1")).toBe(base);
+
+  const next = observation(at);
+  const publisher = next.sourceCensus.observations.find(row => row.repo === "minions")!;
+  const readObserved = async () => {
+    const value = JSON.stringify(next), nextKey = await proofKey(value, at);
+    data.delete(key);
+    data.set(nextKey, value);
+    const body = await (await request(token)).text();
+    data.delete(nextKey);
+    data.set(key, raw);
+    return body;
+  };
+  next.daily.source.current = "f0aedf588acebc53656fc991c6dd7ae27e5e436f";
+  expect(await readObserved()).toBe(base);
+  publisher.revision = next.daily.source.current;
+  expect(await readObserved()).toBe(base);
+  const serving = { publisher: next.daily.source.current, build: "18102402-a345-49f5-b8d9-99bf5949da5b",
+    version: "61e1365c-c6d5-40ed-8d38-279795caab94", deployment: "717167e0-8f88-4e0b-b31f-95aa0157af8b",
+    etag: "ef8d3f4b178de36b8c146dcf31e5a13d77e2228aa71412f7ce32bd58d22b8426", checkedAt: at };
+  Object.assign(next.daily, { serving: { ...serving, version: "different" } });
+  expect(await readObserved()).toBe(base);
+  Object.assign(next.daily, { serving });
+  expect(JSON.parse(await readObserved()).independentChecks.minionsRoute).toMatchObject({
+    originalSource: fixture.original.ownerSource, publisherSource: next.daily.source.current, servingVersion: serving.version,
+  });
+  publisher.ref = "refs/heads/other";
+  expect(await readObserved()).toBe(base);
+  publisher.ref = "refs/heads/main";
+  publisher.revision = next.daily.source.current = "e".repeat(40);
+  expect(await readObserved()).toBe(base);
 
   data.set(key, raw + " ");
   expect(await (await request(token)).text()).toBe(base);
