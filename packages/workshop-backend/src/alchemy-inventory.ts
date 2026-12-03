@@ -1,5 +1,6 @@
 import { verifyCfAccessJwt } from "./access";
 import { includeMinionsObservation } from "./minions-inventory-observation";
+import { includeMinionsGruObservation } from "./minions-gru-inventory-observation";
 
 export function deploymentAdmin(name: string | undefined, configured: unknown): boolean {
   if (!name || !configured) return false;
@@ -19,6 +20,7 @@ export async function serveAlchemyInventory(request: Request, env: Cloudflare.En
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   const inventory = env.ALCHEMY_INVENTORY;
   const snapshot = await inventory?.get("inventory/v1");
-  return snapshot && inventory ? new Response(await includeMinionsObservation(snapshot, inventory), { headers })
-    : error(503, "The first infrastructure check has not been published.");
+  if (!snapshot || !inventory) return error(503, "The first infrastructure check has not been published.");
+  const withRoute = await includeMinionsObservation(snapshot, inventory);
+  return new Response(await includeMinionsGruObservation(withRoute, inventory), { headers });
 }

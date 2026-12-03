@@ -1,3 +1,5 @@
+import { digest, isRecord as is, latestProof, timestamp, validHash as validHead } from "./inventory-proof";
+
 const account = "5c607dfb7e9c7662ae6f4f021bc4d6a6";
 const zone = "8d9d3f6f17c81d4a20a01874c09e152b";
 const id = "0de679e29d404dadb8c0dd58af2adfba";
@@ -22,14 +24,7 @@ const committedAt = "2026-12-02T19:04:51.951Z";
 const prefix = "inventory/route-proofs/v1/minions/";
 const scopeHash = "a935b2b5cd3575de51fb8e24e38c1fe4d4eb3bcf8d1d6b73cd503d56ccc19f3e";
 const anchorHash = "5c2b81e5a9e89edc8bda71a9fdc940fa31997ddd5fdffbf426de17b6db254491";
-const digest = async (text: string) => {
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
-};
-const is = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-const timestamp = (x: unknown): number => typeof x === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(x) ? Date.parse(x) : NaN;
 const matches = (x: unknown): boolean => is(x) && x.id === id && x.pattern === pattern && x.script === "minions" && x.request_limit_fail_open === false;
-const validHead = (x: unknown, length: number) => typeof x === "string" && x.length === length && /^[a-f0-9]+$/.test(x);
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (is(value)) return "{" + Object.keys(value).toSorted().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
@@ -88,17 +83,11 @@ export async function includeMinionsObservation(raw: string, kv: KVNamespace, no
         !Array.isArray(snapshot.resources) || !(timestamp(snapshot.checkedAt) <= timestamp(snapshot.collectedThrough)) ||
         timestamp(snapshot.collectedThrough) >= Date.parse(committedAt) ||
         snapshot.resources.some(row => is(row) && row.environment === "Production" && (row.nativeId === id || (row.kind === "Worker route" && row.name === pattern)))) return raw;
-    const { keys } = await kv.list({ prefix, limit: 2 });
-    const first = keys[0]?.name;
-    if (!first?.startsWith(prefix)) return raw;
-    const ref = /^([0-9]{13})-([a-f0-9]{64})$/.exec(first.slice(prefix.length));
-    if (!ref || keys[1]?.name.startsWith(prefix + ref[1] + "-")) return raw;
-    const value = await kv.get(first);
-    if (!value || value.length > 65536 || await digest(value) !== ref[2]) return raw;
-    const proof: unknown = JSON.parse(value);
-    if (!is(proof)) return raw;
+    const latest = await latestProof(kv, prefix);
+    if (!latest) return raw;
+    const proof = latest.value;
     const route = await routeVerified(proof, now);
-    if (!route || 9999999999999 - Date.parse(route.checkedAt) !== Number(ref[1])) return raw;
+    if (!route || Date.parse(route.checkedAt) !== latest.observedMillis) return raw;
     const { checkedAt, publisher } = route;
     const census = await censusSummary(proof.sourceCensus, now, publisher);
     if (!census) return raw;
