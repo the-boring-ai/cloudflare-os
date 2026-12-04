@@ -144,7 +144,8 @@ async function rejectChanges(changes: Array<(p: ReturnType<typeof observation>) 
 it("reports only the reviewed file for each owner and preserves the original observation deadline", async () => {
   const original = observation();
   const successor = "a48edb0ad0f56d38fd3d441396a56a9e356b3d06";
-  for (const blob of [original.sources[0].gitBlob, successor]) {
+  const queryRedaction = "fed0429ff3d92dfa9459e02d4e2182c926914a95";
+  for (const blob of [original.sources[0].gitBlob, successor, queryRedaction]) {
     const p = observation();
     p.sources[0].gitBlob = blob;
     const { kv } = await storage(p);
@@ -156,6 +157,9 @@ it("reports only the reviewed file for each owner and preserves the original obs
   }
   await rejectChanges([
     p => p.sources[0].gitBlob = successor.slice(0, -1) + "7",
+    p => p.sources[0].gitBlob = queryRedaction.slice(0, -1) + "4",
+    p => p.sources[1].gitBlob = queryRedaction,
+    p => { p.sources[0].gitBlob = queryRedaction; p.sources[0].binding = "OTHER"; },
     p => p.sources[0].gitBlob = p.sources[1].gitBlob,
     p => p.sources[1].gitBlob = successor,
     p => p.sources[1].gitBlob = p.sources[0].gitBlob,

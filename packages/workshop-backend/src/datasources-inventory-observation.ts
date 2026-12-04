@@ -43,7 +43,11 @@ const native = {
   dormant: { worker: "app-workers-dispatcher-dev", deployments: 0, settingsAbsentCode: 10222 },
 };
 const owners = [
-  { repo: "app-workers-dispatcher", blobs: ["b8186906fb31e589ad87589059e38f99f2c95d16", "a48edb0ad0f56d38fd3d441396a56a9e356b3d06"],
+  { repo: "app-workers-dispatcher", blobs: [
+      "b8186906fb31e589ad87589059e38f99f2c95d16",
+      "a48edb0ad0f56d38fd3d441396a56a9e356b3d06",
+      "fed0429ff3d92dfa9459e02d4e2182c926914a95",
+    ],
     binding: "CREATIVE_MEDIA", environments: ["default", "dev", "preview"] },
   { repo: "pipe-platfoms-ads-extraction", blobs: ["3a8617054f0c4530024816a6ff36ceab9ea9eb6a"],
     binding: "DATASOURCES", environments: ["default"] },
