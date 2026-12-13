@@ -48,6 +48,7 @@ const owners = [
       "a48edb0ad0f56d38fd3d441396a56a9e356b3d06",
       "fed0429ff3d92dfa9459e02d4e2182c926914a95",
       "7be1d5beb6402848b0ec233cf364fc001d1bddcd",
+      "0f8eda64362c7032634ed2ecc412a219cc6711bf", // Retired Taily forwarding removed.
     ],
     binding: "CREATIVE_MEDIA", environments: ["default", "dev", "preview"] },
   { repo: "pipe-platfoms-ads-extraction", blobs: ["3a8617054f0c4530024816a6ff36ceab9ea9eb6a"],
