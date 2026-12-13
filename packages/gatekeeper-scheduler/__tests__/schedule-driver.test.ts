@@ -268,6 +268,20 @@ describe("ScheduleDriver", () => {
     expect(reportIssue).not.toHaveBeenCalled();
   });
 
+  it("isolates late RPC disposals from the next test's capability counts", async () => {
+    const previous = await testEnv.TEST_HOOKS.startHook();
+    await testEnv.TEST_HOOKS.reset();
+    previous[Symbol.dispose]();
+    const current = await testEnv.TEST_HOOKS.startHook();
+    current[Symbol.dispose]();
+    await vi.waitFor(async () => {
+      expect(await testEnv.TEST_HOOKS.read()).toMatchObject({
+        disposedApprovalQueues: 1,
+        disposedCallbacks: 1,
+      });
+    });
+  });
+
   it("replaces and removes stored activation capabilities", async () => {
     const driver = testEnv.SCHEDULE_DRIVER.getByName("capability-lifecycle");
     const activationTime = Date.now();

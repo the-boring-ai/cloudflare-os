@@ -20,8 +20,7 @@ let events: string[] = [];
 let callbackScheduleIds: string[] = [];
 let activeCallbacks = 0;
 let maxActiveCallbacks = 0;
-let disposedApprovalQueues = 0;
-let disposedCallbacks = 0;
+let disposals = { disposedApprovalQueues: 0, disposedCallbacks: 0 };
 let blockPoint: BlockPoint | null = null;
 let blockedPoint: BlockPoint | null = null;
 
@@ -34,6 +33,8 @@ async function pauseIfBlocked(point: BlockPoint): Promise<void> {
 }
 
 class TestApprovalQueue extends RpcTarget {
+  readonly #disposals = disposals;
+
   async authorizeObservation(): Promise<void> {
     events.push("authorize");
     await pauseIfBlocked("authorization");
@@ -41,11 +42,13 @@ class TestApprovalQueue extends RpcTarget {
   }
 
   [Symbol.dispose](): void {
-    disposedApprovalQueues++;
+    this.#disposals.disposedApprovalQueues++;
   }
 }
 
 class TestCallback extends RpcTarget {
+  readonly #disposals = disposals;
+
   async onSchedule(firing: { runId: string; scheduleId: string }): Promise<void> {
     events.push(`callback:${firing.runId}`);
     callbackScheduleIds.push(firing.scheduleId);
@@ -61,7 +64,7 @@ class TestCallback extends RpcTarget {
   }
 
   [Symbol.dispose](): void {
-    disposedCallbacks++;
+    this.#disposals.disposedCallbacks++;
   }
 }
 
@@ -97,8 +100,7 @@ export class TestHooks extends WorkerEntrypoint {
       events: [...events],
       callbackScheduleIds: [...callbackScheduleIds],
       maxActiveCallbacks,
-      disposedApprovalQueues,
-      disposedCallbacks,
+      ...disposals,
     };
   }
 
@@ -109,8 +111,8 @@ export class TestHooks extends WorkerEntrypoint {
     callbackScheduleIds = [];
     activeCallbacks = 0;
     maxActiveCallbacks = 0;
-    disposedApprovalQueues = 0;
-    disposedCallbacks = 0;
+    // RPC targets can be disposed after reset. Each target retains its original counters.
+    disposals = { disposedApprovalQueues: 0, disposedCallbacks: 0 };
     blockedPoint = null;
   }
 }
