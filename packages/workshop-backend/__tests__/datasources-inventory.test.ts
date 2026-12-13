@@ -145,7 +145,8 @@ it("reports only the reviewed file for each owner and preserves the original obs
   const original = observation();
   const successor = "a48edb0ad0f56d38fd3d441396a56a9e356b3d06";
   const queryRedaction = "fed0429ff3d92dfa9459e02d4e2182c926914a95";
-  for (const blob of [original.sources[0].gitBlob, successor, queryRedaction]) {
+  const storedRange = "7be1d5beb6402848b0ec233cf364fc001d1bddcd";
+  for (const blob of [original.sources[0].gitBlob, successor, queryRedaction, storedRange]) {
     const p = observation();
     p.sources[0].gitBlob = blob;
     const { kv } = await storage(p);
@@ -158,6 +159,8 @@ it("reports only the reviewed file for each owner and preserves the original obs
   await rejectChanges([
     p => p.sources[0].gitBlob = successor.slice(0, -1) + "7",
     p => p.sources[0].gitBlob = queryRedaction.slice(0, -1) + "4",
+    p => p.sources[0].gitBlob = storedRange.slice(0, -1) + "c",
+    p => p.sources[1].gitBlob = storedRange,
     p => p.sources[1].gitBlob = queryRedaction,
     p => { p.sources[0].gitBlob = queryRedaction; p.sources[0].binding = "OTHER"; },
     p => p.sources[0].gitBlob = p.sources[1].gitBlob,
