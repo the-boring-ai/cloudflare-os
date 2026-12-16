@@ -36,7 +36,12 @@ function expectTypeScriptToCompile(source: string): void {
   host.fileExists = name => name === fileName || ts.sys.fileExists(name);
   host.readFile = name => name === fileName ? source : ts.sys.readFile(name);
 
-  const errors = ts.getPreEmitDiagnostics(ts.createProgram([fileName], options, host))
+  // Only generated.d.ts is under test. Checking every ambient library here
+  // repeats the same work for each schema and can time out on the Build runner.
+  const program = ts.createProgram([fileName], options, host);
+  const generated = program.getSourceFile(fileName);
+  if (!generated) throw new Error("Missing generated declaration");
+  const errors = ts.getPreEmitDiagnostics(program, generated)
     .filter(diagnostic => diagnostic.file?.fileName === fileName)
     .map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
   expect(errors).toEqual([]);
