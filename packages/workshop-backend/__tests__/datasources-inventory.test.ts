@@ -145,9 +145,10 @@ it("reports only the reviewed file for each owner and preserves the original obs
   const original = observation();
   const successor = "a48edb0ad0f56d38fd3d441396a56a9e356b3d06";
   const queryRedaction = "fed0429ff3d92dfa9459e02d4e2182c926914a95";
+  const sdkConsumers = "87971cc57444054b392e14ece8f406fa3bede9e9";
   const retiredTail = "0f8eda64362c7032634ed2ecc412a219cc6711bf";
   const storedRange = "7be1d5beb6402848b0ec233cf364fc001d1bddcd";
-  for (const blob of [original.sources[0].gitBlob, successor, queryRedaction, storedRange, retiredTail]) {
+  for (const blob of [original.sources[0].gitBlob, successor, queryRedaction, storedRange, retiredTail, sdkConsumers]) {
     const p = observation();
     p.sources[0].gitBlob = blob;
     const { kv } = await storage(p);
@@ -162,6 +163,8 @@ it("reports only the reviewed file for each owner and preserves the original obs
     p => p.sources[0].gitBlob = queryRedaction.slice(0, -1) + "4",
     p => p.sources[0].gitBlob = storedRange.slice(0, -1) + "c",
     p => p.sources[0].gitBlob = retiredTail.slice(0, -1) + "e",
+    p => p.sources[0].gitBlob = sdkConsumers.slice(0, -1) + "a",
+    p => p.sources[1].gitBlob = sdkConsumers,
     p => p.sources[1].gitBlob = retiredTail,
     p => p.sources[1].gitBlob = storedRange,
     p => p.sources[1].gitBlob = queryRedaction,
